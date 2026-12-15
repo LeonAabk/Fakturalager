@@ -203,6 +203,28 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 }
 .sum-rad strong { font: 700 22px var(--display); font-variant-numeric: tabular-nums; }
 
+/* Nedlasting */
+.send-boks { padding: 8px 0 8px; }
+.knapp-hoved {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 50px; padding: 0 22px; width: 100%;
+  border: 0; border-radius: 8px;
+  background: var(--accent); color: var(--accent-ink);
+  font: 600 16px var(--body); cursor: pointer;
+}
+.knapp-hoved:hover { filter: brightness(1.08); }
+.knapp-hoved:disabled { opacity: .7; cursor: progress; }
+.knapp-liten { width: auto; min-height: 44px; padding: 0 16px; font-size: 15px; }
+.knapp-liten svg { width: 16px; height: 16px; }
+.visning-topp { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.visning-topp .panel-tittel { margin: 0; }
+.visning-topp .last-ned { margin-left: auto; }
+.status p { margin: 12px 0 0; font-size: 15px; }
+.status.feil-status p { color: var(--danger); }
+.status.ok-status p { color: var(--ink); }
+.status .knapp-tekst { margin-top: 2px; }
+@media (min-width: 560px) { .send-boks .knapp-hoved { width: auto; } }
+
 /* Faner (bare mobil og nettbrett) */
 .faner {
   position: sticky; top: 0; z-index: 5;

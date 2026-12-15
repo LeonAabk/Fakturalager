@@ -1,6 +1,7 @@
 import { formatKr, formatBelop, formatAntall, formatDato } from './format.js';
 import { beregn } from './beregning.js';
 import { sjekkKontonummer, formaterKontonummer, sjekkOrgnr, formaterOrgnr } from './validering.js';
+import { filnavn } from './pdf.js';
 import { iDag, leggTilDager, nesteFakturanummer, sjekkFakturanummer, sjekkDatoer, fakturaModell, FORFALL_DAGER } from './faktura.js';
 
 const skjema = document.getElementById('skjema');
@@ -290,6 +291,133 @@ for (const f of faner) {
     }
   });
 }
+
+// Nedlasting som PDF
+const statusEl = document.getElementById('status');
+let pdfVerktoy;
+
+function lastSkript(src) {
+  return new Promise((ok, feil) => {
+    const el = document.createElement('script');
+    el.src = src;
+    el.onload = ok;
+    el.onerror = () => feil(new Error(`Fikk ikke lastet ${src}`));
+    document.head.append(el);
+  });
+}
+
+// Henter PDF-bibliotek og fonter første gang noen laster ned (ca. 1,4 MB, bare én gang).
+async function hentPdfVerktoy() {
+  if (pdfVerktoy) return pdfVerktoy;
+  const font = async f => (await fetch(`fonts/pdf/${f}`)).arrayBuffer();
+  const [PDFLib, , pdf, vanlig, halvfet, tittel] = await Promise.all([
+    import('./vendor/pdf-lib.esm.min.js'),
+    window.fontkit ? null : lastSkript('vendor/fontkit/fontkit.umd.min.js'),
+    import('./pdf.js'),
+    font('inter-latin-400-normal.ttf'), font('inter-latin-600-normal.ttf'), font('plus-jakarta-sans-latin-700-normal.ttf'),
+  ]);
+  pdfVerktoy = { lagPdf: pdf.lagPdf, libs: { PDFLib, fontkit: window.fontkit, fonter: { vanlig, halvfet, tittel } } };
+  return pdfVerktoy;
+}
+
+// Sjekker det som må være med. Gir liste over mangler og første felt som må rettes.
+function sjekkForNedlasting() {
+  const mangler = [];
+  let forste = null;
+  const krev = (ok, tekst, felt) => { if (!ok) { mangler.push(tekst); forste ??= felt; } };
+  for (const input of [nummer, konto, orgnr, tilOrgnr]) input.dataset.rort = '1';
+  for (const input of liste.querySelectorAll('input')) input.dataset.rort = '1';
+  sjekkBetaling();
+  oppdater();
+  if (harOrgnr.checked) sjekkOrg(orgnr, 'orgnr-feil', false);
+  sjekkOrg(tilOrgnr, 'til-orgnr-feil', true);
+  const s = lesSkjema();
+  const m = fakturaModell(s);
+  krev(m.fra.navn, 'ditt navn', document.getElementById('fra-navn'));
+  krev(harOrgnr.checked ? sjekkOrgnr(orgnr.value).ok : true, 'gyldig org.nr.', orgnr);
+  krev(m.til.navn, 'kundens navn', document.getElementById('til-navn'));
+  krev(!tilOrgnr.value.trim() || sjekkOrgnr(tilOrgnr.value).ok, 'gyldig org.nr. for kunden', tilOrgnr);
+  krev(m.linjer.length && !liste.querySelector('[aria-invalid="true"]'), 'minst én fakturalinje med antall og pris', liste.querySelector('[aria-invalid="true"]') || liste.querySelector('input'));
+  krev(sjekkFakturanummer(nummer.value).ok, 'fakturanummer', nummer);
+  krev(sjekkKontonummer(konto.value).ok, 'gyldig kontonummer', konto);
+  krev(sjekkDatoer(dato.value, forfall.value).ok, 'riktige datoer', forfall);
+  return { m, mangler, forste };
+}
+
+function visStatus(tekst, type) {
+  statusEl.replaceChildren();
+  statusEl.className = `status ${type || ''}`;
+  if (!tekst) return;
+  const p = document.createElement('p');
+  p.textContent = tekst;
+  statusEl.append(p);
+  return p;
+}
+
+async function lastNed(knapp) {
+  const { m, mangler, forste } = sjekkForNedlasting();
+  if (mangler.length) {
+    visStatus(`Før du kan laste ned mangler: ${mangler.join(', ')}.`, 'feil-status');
+    velgFane(document.getElementById('fane-skjema'));
+    forste?.focus();
+    return;
+  }
+  const knapper = document.querySelectorAll('[data-last-ned]');
+  for (const k of knapper) { k.disabled = true; k.querySelector('span').textContent = 'Lager PDF …'; }
+  try {
+    const { lagPdf, libs } = await hentPdfVerktoy();
+    const { bytes } = await lagPdf(m, libs);
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filnavn(m);
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    lagreSisteNummer(Number(m.nummer));
+    visFerdig(m);
+  } catch (e) {
+    console.error(e);
+    visStatus('Noe gikk galt da PDF-en skulle lages. Prøv igjen, eller last siden på nytt.', 'feil-status');
+  } finally {
+    for (const k of knapper) { k.disabled = false; k.querySelector('span').textContent = 'Last ned PDF'; }
+  }
+}
+
+function lagreSisteNummer(n) {
+  try {
+    const forrige = Number(localStorage.getItem('fakturalager:sisteNummer')) || 0;
+    if (n > forrige) localStorage.setItem('fakturalager:sisteNummer', String(n));
+  } catch { /* privat modus: nummeret huskes ikke */ }
+}
+
+function visFerdig(m) {
+  const p = visStatus(`${filnavn(m)} er lastet ned.`, 'ok-status');
+  const ny = document.createElement('button');
+  ny.type = 'button';
+  ny.className = 'knapp-tekst';
+  ny.textContent = `Lag ny faktura (nr. ${nesteFakturanummer(Number(m.nummer))})`;
+  ny.addEventListener('click', () => nyFaktura(nesteFakturanummer(Number(m.nummer))));
+  p.after(ny);
+}
+
+// Tømmer kunde, linjer og melding, men beholder dine opplysninger og kontonummer.
+function nyFaktura(nr) {
+  for (const input of skjema.querySelectorAll('[name^="til."], #melding, #levering')) input.value = '';
+  liste.replaceChildren();
+  nyLinje();
+  nummer.value = nr;
+  dato.value = iDag();
+  forfallEndret = false;
+  forfall.value = leggTilDager(dato.value, FORFALL_DAGER);
+  sjekkBetaling();
+  visStatus('');
+  visFaktura();
+  document.getElementById('til-navn').focus();
+}
+
+for (const k of document.querySelectorAll('[data-last-ned]')) k.addEventListener('click', () => lastNed(k));
 
 nyLinje();
 visBedrift();
