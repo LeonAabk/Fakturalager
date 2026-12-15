@@ -1,5 +1,7 @@
 import { formatKr } from './format.js';
 import { beregn } from './beregning.js';
+import { sjekkKontonummer, formaterKontonummer } from './validering.js';
+import { iDag, leggTilDager, nesteFakturanummer, sjekkFakturanummer, sjekkDatoer, FORFALL_DAGER } from './faktura.js';
 
 const skjema = document.getElementById('skjema');
 const liste = document.getElementById('linjer');
@@ -87,5 +89,59 @@ document.getElementById('ny-linje').addEventListener('click', () => {
   nyLinje().querySelector('input').focus();
 });
 skjema.addEventListener('submit', e => e.preventDefault());
+
+// Betaling: fakturanummer, datoer og kontonummer
+const nummer = document.getElementById('nummer');
+const konto = document.getElementById('konto');
+const dato = document.getElementById('dato');
+const forfall = document.getElementById('forfall');
+let forfallEndret = false;
+
+function lesSisteNummer() {
+  try { return localStorage.getItem('fakturalager:sisteNummer'); } catch { return null; }
+}
+
+// Viser eller skjuler feilmeldingen som hører til et felt.
+function visFeil(input, feilEl, melding) {
+  feilEl.textContent = melding || '';
+  feilEl.hidden = !melding;
+  input.setAttribute('aria-invalid', melding ? 'true' : 'false');
+  const ider = (input.getAttribute('aria-describedby') || '').split(' ').filter(id => id && id !== feilEl.id);
+  if (melding) ider.push(feilEl.id);
+  if (ider.length) input.setAttribute('aria-describedby', ider.join(' '));
+  else input.removeAttribute('aria-describedby');
+}
+
+function sjekkBetaling() {
+  if (nummer.dataset.rort) {
+    const r = sjekkFakturanummer(nummer.value);
+    visFeil(nummer, document.getElementById('nummer-feil'), r.ok ? null : r.melding);
+  }
+  if (konto.dataset.rort) {
+    const r = sjekkKontonummer(konto.value);
+    visFeil(konto, document.getElementById('konto-feil'), r.ok ? null : r.melding);
+  }
+  const d = sjekkDatoer(dato.value, forfall.value);
+  visFeil(forfall, document.getElementById('dato-feil'), d.ok ? null : d.melding);
+}
+
+nummer.value = nesteFakturanummer(lesSisteNummer());
+dato.value = iDag();
+forfall.value = leggTilDager(dato.value, FORFALL_DAGER);
+
+dato.addEventListener('change', () => {
+  if (dato.value && !forfallEndret) forfall.value = leggTilDager(dato.value, FORFALL_DAGER);
+  sjekkBetaling();
+});
+forfall.addEventListener('change', () => { forfallEndret = true; sjekkBetaling(); });
+for (const input of [nummer, konto]) {
+  input.addEventListener('blur', () => {
+    input.dataset.rort = '1';
+    if (input === konto && sjekkKontonummer(konto.value).ok) konto.value = formaterKontonummer(konto.value);
+    sjekkBetaling();
+  });
+  // Mens man retter: fjern feilmeldingen straks den er riktig.
+  input.addEventListener('input', () => { if (input.dataset.rort) sjekkBetaling(); });
+}
 
 nyLinje();

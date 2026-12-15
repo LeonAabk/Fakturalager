@@ -97,6 +97,39 @@
             </button>
             <p class="sum-rad"><span>Sum</span><strong id="sum" aria-live="polite"></strong></p>
           </fieldset>
+
+          <fieldset>
+            <legend>Betaling</legend>
+            <div class="rad-to">
+              <div class="felt">
+                <label for="nummer">Fakturanummer</label>
+                <input id="nummer" name="nummer" inputmode="numeric" autocomplete="off" aria-describedby="nummer-hint">
+                <p class="hint" id="nummer-hint">Øker med 1 for hver faktura du laster ned.</p>
+                <p class="feil" id="nummer-feil" hidden></p>
+              </div>
+              <div class="felt">
+                <label for="konto">Kontonummer</label>
+                <input id="konto" name="konto" inputmode="numeric" autocomplete="off" placeholder="1234.56.78903">
+                <p class="feil" id="konto-feil" hidden></p>
+              </div>
+            </div>
+            <div class="rad-to rad-to-alltid">
+              <div class="felt">
+                <label for="dato">Fakturadato</label>
+                <input id="dato" name="dato" type="date">
+              </div>
+              <div class="felt">
+                <label for="forfall">Forfallsdato</label>
+                <input id="forfall" name="forfall" type="date" aria-describedby="forfall-hint">
+                <p class="hint" id="forfall-hint">Standard er 14 dager etter.</p>
+              </div>
+            </div>
+            <p class="feil" id="dato-feil" hidden></p>
+            <div class="felt">
+              <label for="melding">Melding til kunden <span class="valgfri">(valgfri)</span></label>
+              <textarea id="melding" name="melding" rows="3" placeholder="For eksempel: Takk for oppdraget!"></textarea>
+            </div>
+          </fieldset>
         </form>
 
         <template id="linje-mal">

@@ -1,0 +1,55 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { iDag, leggTilDager, nesteFakturanummer, sjekkFakturanummer, sjekkDatoer, FORFALL_DAGER } from '../faktura.js';
+import { formatDato } from '../format.js';
+
+test('forfall er 14 dager som standard', () => {
+  assert.equal(FORFALL_DAGER, 14);
+  assert.equal(leggTilDager('2026-12-15', FORFALL_DAGER), '2026-12-29');
+});
+
+test('forfall over månedsskifte, nyttår og skuddår', () => {
+  assert.equal(leggTilDager('2026-01-25', 14), '2026-02-08');
+  assert.equal(leggTilDager('2026-12-25', 14), '2027-01-08');
+  assert.equal(leggTilDager('2028-02-20', 14), '2028-03-05');
+  assert.equal(leggTilDager('2027-02-20', 14), '2027-03-06');
+});
+
+test('forfall påvirkes ikke av sommertid', () => {
+  assert.equal(leggTilDager('2026-03-20', 14), '2026-04-03');
+  assert.equal(leggTilDager('2026-10-20', 14), '2026-11-03');
+});
+
+test('iDag bruker lokal dato', () => {
+  assert.equal(iDag(new Date(2026, 0, 5, 0, 1)), '2026-01-05');
+  assert.equal(iDag(new Date(2026, 11, 31, 23, 59)), '2026-12-31');
+});
+
+test('fakturanummer starter på 1 og øker', () => {
+  assert.equal(nesteFakturanummer(null), 1);
+  assert.equal(nesteFakturanummer(undefined), 1);
+  assert.equal(nesteFakturanummer(1), 2);
+  assert.equal(nesteFakturanummer(41), 42);
+  assert.equal(nesteFakturanummer('7'), 8);
+  assert.equal(nesteFakturanummer('tull'), 1);
+  assert.equal(nesteFakturanummer(-3), 1);
+});
+
+test('fakturanummer må være et positivt heltall', () => {
+  assert.equal(sjekkFakturanummer('12').ok, true);
+  assert.equal(sjekkFakturanummer('12').nummer, 12);
+  assert.equal(sjekkFakturanummer(' 3 ').nummer, 3);
+  for (const s of ['', '0', '-1', '1,5', 'A12']) assert.equal(sjekkFakturanummer(s).ok, false, s);
+});
+
+test('forfall før fakturadato gir melding', () => {
+  assert.equal(sjekkDatoer('2026-12-15', '2026-12-29').ok, true);
+  assert.equal(sjekkDatoer('2026-12-15', '2026-12-15').ok, true);
+  assert.match(sjekkDatoer('2026-12-15', '2026-12-01').melding, /før fakturadatoen/);
+  assert.equal(sjekkDatoer('', '2026-12-01').ok, false);
+});
+
+test('formatDato viser norsk dato', () => {
+  assert.equal(formatDato('2026-01-05'), '05.01.2026');
+  assert.equal(formatDato(''), '');
+});
