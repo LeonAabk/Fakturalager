@@ -1,6 +1,6 @@
 # Fakturalager – plan for første versjon
 
-Sist oppdatert: 2026-12-15
+Sist oppdatert: 2026-12-15. **Status: steg 1–9 ferdig, første versjon er live.**
 
 ## Mål
 Gratis verktøy der ungdom, privatpersoner og små enkeltpersonforetak lager en ryddig faktura og laster den ned som PDF. Alt på bokmål. Skjemaet er forsiden.
