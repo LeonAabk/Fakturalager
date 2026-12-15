@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fakturalager – lag en faktura gratis | Aabakstudio</title>
+  <meta name="description" content="Lag en ryddig faktura for småjobber og last den ned som PDF. Gratis, uten innlogging. Det du skriver blir i nettleseren din.">
+  <meta name="theme-color" content="#F6F7F6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0E1012" media="(prefers-color-scheme: dark)">
+  <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-row">
+      <div class="title">
+        <a class="brand" href="https://aabakstudio.com/">Aabakstudio</a>
+        <h1>Fakturalager</h1>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="lead">Lag en faktura for småjobber og enkeltpersonforetak, og last den ned som PDF.</p>
+
+    <div class="layout">
+      <section class="panel" aria-labelledby="skjema-tittel">
+        <h2 id="skjema-tittel">Skjema</h2>
+        <p class="empty">Skjemaet for avsender, kunde og fakturalinjer kommer her.</p>
+      </section>
+      <section class="panel" aria-labelledby="visning-tittel">
+        <h2 id="visning-tittel">Forhåndsvisning</h2>
+        <div class="paper" aria-hidden="true">
+          <p class="paper-title">Faktura</p>
+          <p class="paper-sum"><span>Å betale</span><strong id="demo-sum"></strong></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <p>Ingenting du skriver sendes noe sted. Det lagres bare i denne nettleseren.</p>
+      <p><a href="https://aabakstudio.com/">Laget av Aabakstudio</a></p>
+    </div>
+  </footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
