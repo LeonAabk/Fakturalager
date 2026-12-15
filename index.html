@@ -176,6 +176,25 @@
           </div>
         </form>
 
+        <section class="lagret" aria-labelledby="lagret-tittel">
+          <h3 id="lagret-tittel">Lagrede fakturaer</h3>
+          <p class="hint">Fakturaer du laster ned, lagres bare i denne nettleseren. Ingenting sendes noe sted.</p>
+          <p class="lagret-tom" id="lagret-tom">Ingen ennå.</p>
+          <ul class="lagret-liste" id="lagret-liste"></ul>
+          <button type="button" class="knapp-tekst knapp-fare" id="slett-alt">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+            Slett alt lagret
+          </button>
+          <div class="slett-boks" id="slett-boks" hidden>
+            <p id="slett-tekst"></p>
+            <div class="slett-knapper">
+              <button type="button" class="knapp-fare-fylt" id="slett-ja">Ja, slett alt</button>
+              <button type="button" class="knapp-kant" id="slett-nei">Avbryt</button>
+            </div>
+          </div>
+          <p class="ok-melding" id="slett-ferdig" tabindex="-1" hidden>Alt er slettet fra denne nettleseren.</p>
+        </section>
+
         <template id="linje-mal">
           <li class="linje">
             <div class="felt l-beskrivelse">

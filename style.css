@@ -225,6 +225,40 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .status .knapp-tekst { margin-top: 2px; }
 @media (min-width: 560px) { .send-boks .knapp-hoved { width: auto; } }
 
+/* Lagrede fakturaer */
+.lagret { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
+.lagret h3 { font: 700 18px/1.3 var(--display); letter-spacing: -.01em; margin: 0 0 4px; }
+.lagret-tom { margin: 14px 0 0; color: var(--muted); }
+.lagret-tom[hidden] { display: none; }
+.lagret-liste { list-style: none; margin: 12px 0 0; padding: 0; }
+.lagret-liste li {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+  padding: 12px 0; border-bottom: 1px solid var(--line);
+}
+.lagret-info { min-width: 0; }
+.lagret-tittel { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.lagret-detalj { margin: 2px 0 0; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.lagret-knapper { display: flex; gap: 8px; }
+.knapp-kant {
+  min-height: 44px; padding: 0 14px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink);
+  font: 500 15px var(--body); cursor: pointer;
+}
+.knapp-kant:hover { border-color: var(--muted); }
+.knapp-fare { color: var(--danger); margin-top: 12px; }
+.knapp-fare[hidden] { display: none; }
+.slett-boks { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--danger); border-radius: 8px; }
+.slett-boks[hidden] { display: none; }
+.slett-boks p { margin: 0 0 12px; }
+.slett-knapper { display: flex; flex-wrap: wrap; gap: 8px; }
+.knapp-fare-fylt {
+  min-height: 44px; padding: 0 16px; border: 0; border-radius: 6px;
+  background: var(--danger); color: #fff; font: 600 15px var(--body); cursor: pointer;
+}
+@media (prefers-color-scheme: dark) { .knapp-fare-fylt { color: var(--bg); } }
+.ok-melding { margin: 12px 0 0; }
+.ok-melding[hidden] { display: none; }
+
 /* Faner (bare mobil og nettbrett) */
 .faner {
   position: sticky; top: 0; z-index: 5;

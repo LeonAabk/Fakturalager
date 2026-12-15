@@ -2,12 +2,21 @@ import { formatKr, formatBelop, formatAntall, formatDato } from './format.js';
 import { beregn } from './beregning.js';
 import { sjekkKontonummer, formaterKontonummer, sjekkOrgnr, formaterOrgnr } from './validering.js';
 import { filnavn } from './pdf.js';
+import * as lagring from './lagring.js';
 import { iDag, leggTilDager, nesteFakturanummer, sjekkFakturanummer, sjekkDatoer, fakturaModell, FORFALL_DAGER } from './faktura.js';
 
 const skjema = document.getElementById('skjema');
 const liste = document.getElementById('linjer');
 const mal = document.getElementById('linje-mal');
 const sumEl = document.getElementById('sum');
+
+// localStorage kan mangle eller være sperret. Da brukes et minne som glemmes ved omlasting.
+const lager = (() => {
+  try { const l = window.localStorage; l.getItem('x'); return l; } catch {
+    const d = new Map();
+    return { getItem: k => d.get(k) ?? null, setItem: (k, v) => d.set(k, String(v)), removeItem: k => d.delete(k), get length() { return d.size; }, key: i => [...d.keys()][i] ?? null };
+  }
+})();
 
 const FEIL = {
   antall: 'Skriv antall som et tall, for eksempel 2 eller 1,5.',
@@ -97,9 +106,6 @@ const dato = document.getElementById('dato');
 const forfall = document.getElementById('forfall');
 let forfallEndret = false;
 
-function lesSisteNummer() {
-  try { return localStorage.getItem('fakturalager:sisteNummer'); } catch { return null; }
-}
 
 // Viser eller skjuler feilmeldingen som hører til et felt.
 function visFeil(input, feilEl, melding) {
@@ -125,7 +131,7 @@ function sjekkBetaling() {
   visFeil(forfall, document.getElementById('dato-feil'), d.ok ? null : d.melding);
 }
 
-nummer.value = nesteFakturanummer(lesSisteNummer());
+nummer.value = nesteFakturanummer(lagring.lesSisteNummer(lager));
 dato.value = iDag();
 forfall.value = leggTilDager(dato.value, FORFALL_DAGER);
 
@@ -375,7 +381,11 @@ async function lastNed(knapp) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    lagreSisteNummer(Number(m.nummer));
+    const s = lesSkjema();
+    lagring.lagreSisteNummer(lager, Number(m.nummer));
+    lagring.lagreProfil(lager, s);
+    lagring.lagreFaktura(lager, s, m.sum);
+    visLagrede();
     visFerdig(m);
   } catch (e) {
     console.error(e);
@@ -385,12 +395,6 @@ async function lastNed(knapp) {
   }
 }
 
-function lagreSisteNummer(n) {
-  try {
-    const forrige = Number(localStorage.getItem('fakturalager:sisteNummer')) || 0;
-    if (n > forrige) localStorage.setItem('fakturalager:sisteNummer', String(n));
-  } catch { /* privat modus: nummeret huskes ikke */ }
-}
 
 function visFerdig(m) {
   const p = visStatus(`${filnavn(m)} er lastet ned.`, 'ok-status');
@@ -419,6 +423,133 @@ function nyFaktura(nr) {
 
 for (const k of document.querySelectorAll('[data-last-ned]')) k.addEventListener('click', () => lastNed(k));
 
+// Lagring: dine opplysninger huskes, tidligere fakturaer listes
+const PROFILFELT = ['fra.navn', 'fra.adresse', 'fra.postnr', 'fra.sted', 'fra.epost', 'fra.telefon', 'orgnr', 'konto', 'harOrgnr', 'erMva', 'erAs'];
+let profilTimer;
+skjema.addEventListener('input', e => {
+  if (!PROFILFELT.includes(e.target.name)) return;
+  clearTimeout(profilTimer);
+  profilTimer = setTimeout(() => { lagring.lagreProfil(lager, lesSkjema()); visLagrede(); }, 400);
+});
+skjema.addEventListener('change', e => {
+  if (PROFILFELT.includes(e.target.name)) { lagring.lagreProfil(lager, lesSkjema()); visLagrede(); }
+});
+
+function settVerdi(navn, verdi) {
+  const el = skjema.elements[navn];
+  if (!el) return;
+  if (el.type === 'checkbox') el.checked = Boolean(verdi);
+  else el.value = verdi ?? '';
+}
+
+function fyllProfil(p) {
+  if (!p) return;
+  for (const [k, v] of Object.entries(p.fra || {})) settVerdi(`fra.${k}`, v);
+  for (const k of ['orgnr', 'konto', 'harOrgnr', 'erMva', 'erAs']) settVerdi(k, p[k]);
+}
+
+// Fyller hele skjemaet fra en lagret faktura. somNy: nytt nummer og dagens dato.
+function fyllFaktura(f, somNy) {
+  const s = f.skjema;
+  fyllProfil(s);
+  for (const [k, v] of Object.entries(s.til || {})) settVerdi(`til.${k}`, v);
+  settVerdi('melding', s.melding);
+  settVerdi('levering', somNy ? '' : s.levering);
+  liste.replaceChildren();
+  for (const l of s.linjer?.length ? s.linjer : [{}]) {
+    const li = nyLinje();
+    for (const input of li.querySelectorAll('[data-felt]')) if (l[input.dataset.felt] !== undefined) input.value = l[input.dataset.felt];
+  }
+  if (somNy) {
+    nummer.value = nesteFakturanummer(lagring.lesSisteNummer(lager));
+    dato.value = iDag();
+    forfallEndret = false;
+    forfall.value = leggTilDager(dato.value, FORFALL_DAGER);
+  } else {
+    nummer.value = s.nummer;
+    dato.value = s.dato;
+    forfall.value = s.forfall;
+    forfallEndret = true;
+  }
+  visBedrift();
+  oppdater();
+  sjekkBetaling();
+  visStatus(somNy ? `Kopiert fra faktura ${f.nummer}. Sjekk datoer og linjer før du laster ned.` : `Faktura ${f.nummer} er åpnet. Du kan endre og laste den ned på nytt.`, 'ok-status');
+  velgFane(document.getElementById('fane-skjema'));
+  document.getElementById('til-navn').focus();
+}
+
+const lagretListe = document.getElementById('lagret-liste');
+const lagretTom = document.getElementById('lagret-tom');
+const slettBoks = document.getElementById('slett-boks');
+
+function visLagrede() {
+  const fakturaer = lagring.lesFakturaer(lager);
+  const harProfil = Boolean(lagring.lesProfil(lager));
+  lagretTom.hidden = fakturaer.length > 0;
+  lagretListe.replaceChildren(...fakturaer.map(f => {
+    const li = document.createElement('li');
+    const info = document.createElement('div');
+    info.className = 'lagret-info';
+    const tittel = document.createElement('p');
+    tittel.className = 'lagret-tittel';
+    tittel.textContent = `Nr. ${f.nummer}${f.kunde ? ` · ${f.kunde}` : ''}`;
+    const detalj = document.createElement('p');
+    detalj.className = 'lagret-detalj';
+    detalj.textContent = `${formatDato(f.dato)} · ${formatKr(f.sum)}`;
+    info.append(tittel, detalj);
+    const knapper = document.createElement('div');
+    knapper.className = 'lagret-knapper';
+    for (const [tekst, somNy] of [['Åpne', false], ['Kopier som ny', true]]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'knapp-kant';
+      b.textContent = tekst;
+      b.setAttribute('aria-label', `${tekst}: faktura ${f.nummer}${f.kunde ? ` til ${f.kunde}` : ''}`);
+      b.addEventListener('click', () => fyllFaktura(f, somNy));
+      knapper.append(b);
+    }
+    li.append(info, knapper);
+    return li;
+  }));
+  document.getElementById('slett-alt').hidden = !fakturaer.length && !harProfil && !lagring.lesSisteNummer(lager);
+}
+
+document.getElementById('slett-alt').addEventListener('click', () => {
+  const n = lagring.lesFakturaer(lager).length;
+  document.getElementById('slett-tekst').textContent =
+    `Dette sletter dine opplysninger${n ? ` og ${n} ${n === 1 ? 'lagret faktura' : 'lagrede fakturaer'}` : ''} fra denne nettleseren. PDF-er du har lastet ned, blir ikke påvirket.`;
+  slettBoks.hidden = false;
+  document.getElementById('slett-ja').focus();
+});
+document.getElementById('slett-nei').addEventListener('click', () => {
+  slettBoks.hidden = true;
+  document.getElementById('slett-alt').focus();
+});
+document.getElementById('slett-ja').addEventListener('click', () => {
+  lagring.slettAlt(lager);
+  clearTimeout(profilTimer);
+  skjema.reset();
+  for (const el of skjema.querySelectorAll('[data-rort]')) delete el.dataset.rort;
+  liste.replaceChildren();
+  nyLinje();
+  nummer.value = nesteFakturanummer(null);
+  dato.value = iDag();
+  forfallEndret = false;
+  forfall.value = leggTilDager(dato.value, FORFALL_DAGER);
+  slettBoks.hidden = true;
+  visBedrift();
+  sjekkBetaling();
+  visFaktura();
+  visLagrede();
+  visStatus('');
+  const ferdig = document.getElementById('slett-ferdig');
+  ferdig.hidden = false;
+  ferdig.focus();
+});
+
+fyllProfil(lagring.lesProfil(lager));
 nyLinje();
 visBedrift();
 visFaktura();
+visLagrede();
