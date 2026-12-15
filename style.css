@@ -83,13 +83,98 @@ h1 { font: 700 20px/1 var(--display); letter-spacing: -.02em; margin: 0; }
 /* Oppsett: skjema og forhåndsvisning */
 .layout { display: grid; gap: 32px; align-items: start; padding-bottom: 48px; }
 @media (min-width: 960px) {
-  .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
+  .layout { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; }
 }
 h2 {
   font: 600 13px/1 var(--body); letter-spacing: .06em; text-transform: uppercase;
   color: var(--muted); margin: 0 0 14px;
 }
-.empty { margin: 0; padding: 20px 0; border-top: 1px solid var(--line); color: var(--muted); }
+
+/* Skjema */
+fieldset { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 18px 0 26px; min-width: 0; container-type: inline-size; }
+legend { font: 700 18px/1.3 var(--display); letter-spacing: -.01em; padding: 0; float: left; width: 100%; margin-bottom: 14px; }
+fieldset > :not(legend) { clear: both; }
+.felt { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; min-width: 0; }
+label { font-size: 14px; font-weight: 500; }
+.valgfri { color: var(--muted); font-weight: 400; }
+input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 16px/1.3 var(--body);
+}
+input:hover { border-color: var(--muted); }
+input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+input[aria-invalid="true"] { border-color: var(--danger); }
+input::placeholder { color: var(--muted); opacity: .7; }
+.rad-post { display: grid; grid-template-columns: 96px 1fr; gap: 12px; }
+@container (min-width: 460px) {
+  .rad-to { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+}
+
+/* Fakturalinjer */
+.linjer { list-style: none; margin: 0; padding: 0; }
+.linjer-hode { display: none; }
+.linje {
+  display: grid;
+  grid-template-columns: 1fr 1fr 44px;
+  grid-template-areas: "b b f" "a p p" "s s s" "e e e";
+  column-gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.linje:first-child { padding-top: 0; }
+.l-beskrivelse { grid-area: b; }
+.l-antall { grid-area: a; margin-bottom: 0; }
+.l-pris { grid-area: p; margin-bottom: 0; }
+.l-fjern { grid-area: f; align-self: end; margin-bottom: 14px; }
+.l-belop { grid-area: s; display: flex; justify-content: space-between; margin: 10px 0 0; font-variant-numeric: tabular-nums; }
+.l-belop-tekst { color: var(--muted); font-size: 14px; }
+.l-belop output { font-weight: 600; }
+.feilmelding { grid-area: e; margin: 8px 0 0; color: var(--danger); font-size: 14px; }
+
+@container (min-width: 500px) {
+  .linjer-hode, .linje { grid-template-columns: minmax(0, 1fr) 64px 100px 108px 44px; column-gap: 10px; }
+  .linjer-hode {
+    display: grid; padding-bottom: 6px;
+    font-size: 13px; font-weight: 500; color: var(--muted);
+  }
+  .linjer-hode span:nth-child(n+2):nth-child(-n+4) { text-align: right; }
+  .linje { grid-template-areas: "b a p s f" "e e e e e"; padding: 8px 0; align-items: center; }
+  .linje:first-child { padding-top: 8px; }
+  .linje .felt { margin: 0; }
+  .linje label, .l-belop-tekst { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .l-antall input, .l-pris input { text-align: right; }
+  .l-belop { margin: 0; justify-content: flex-end; }
+  .l-fjern { margin: 0; align-self: center; }
+}
+
+.knapp-ikon {
+  width: 44px; height: 44px;
+  display: grid; place-items: center;
+  border: 0; border-radius: 6px; background: none;
+  color: var(--muted); cursor: pointer;
+}
+.knapp-ikon:hover { color: var(--danger); background: var(--surface); }
+.knapp-ikon[hidden] { display: none; }
+.knapp-tekst {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 44px; margin-top: 8px; padding: 0 2px;
+  border: 0; background: none; color: var(--accent);
+  font: 600 15px var(--body); cursor: pointer;
+}
+.knapp-tekst:hover { text-decoration: underline; text-underline-offset: 3px; }
+svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.sum-rad {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin: 14px 0 0; padding-top: 14px; border-top: 2px solid var(--ink);
+  font-size: 17px; font-weight: 600;
+}
+.sum-rad strong { font: 700 22px var(--display); font-variant-numeric: tabular-nums; }
 
 /* Fakturaark (alltid lyst) */
 .paper {

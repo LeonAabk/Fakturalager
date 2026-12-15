@@ -26,7 +26,100 @@
     <div class="layout">
       <section class="panel" aria-labelledby="skjema-tittel">
         <h2 id="skjema-tittel">Skjema</h2>
-        <p class="empty">Skjemaet for avsender, kunde og fakturalinjer kommer her.</p>
+        <form id="skjema" novalidate autocomplete="on">
+          <fieldset>
+            <legend>Fra deg</legend>
+            <div class="felt">
+              <label for="fra-navn">Navn</label>
+              <input id="fra-navn" name="fra.navn" autocomplete="name">
+            </div>
+            <div class="felt">
+              <label for="fra-adresse">Adresse</label>
+              <input id="fra-adresse" name="fra.adresse" autocomplete="street-address">
+            </div>
+            <div class="rad-post">
+              <div class="felt">
+                <label for="fra-postnr">Postnr.</label>
+                <input id="fra-postnr" name="fra.postnr" inputmode="numeric" maxlength="4" autocomplete="postal-code">
+              </div>
+              <div class="felt">
+                <label for="fra-sted">Sted</label>
+                <input id="fra-sted" name="fra.sted" autocomplete="address-level2">
+              </div>
+            </div>
+            <div class="rad-to">
+              <div class="felt">
+                <label for="fra-epost">E-post</label>
+                <input id="fra-epost" name="fra.epost" type="email" autocomplete="email">
+              </div>
+              <div class="felt">
+                <label for="fra-tlf">Telefon</label>
+                <input id="fra-tlf" name="fra.telefon" type="tel" autocomplete="tel">
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Til kunden</legend>
+            <div class="felt">
+              <label for="til-navn">Navn</label>
+              <input id="til-navn" name="til.navn" autocomplete="off">
+            </div>
+            <div class="felt">
+              <label for="til-adresse">Adresse</label>
+              <input id="til-adresse" name="til.adresse" autocomplete="off">
+            </div>
+            <div class="rad-post">
+              <div class="felt">
+                <label for="til-postnr">Postnr.</label>
+                <input id="til-postnr" name="til.postnr" inputmode="numeric" maxlength="4" autocomplete="off">
+              </div>
+              <div class="felt">
+                <label for="til-sted">Sted</label>
+                <input id="til-sted" name="til.sted" autocomplete="off">
+              </div>
+            </div>
+            <div class="felt">
+              <label for="til-epost">E-post <span class="valgfri">(valgfri)</span></label>
+              <input id="til-epost" name="til.epost" type="email" autocomplete="off">
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Hva fakturerer du for?</legend>
+            <div class="linjer-hode" aria-hidden="true">
+              <span>Beskrivelse</span><span>Antall</span><span>Pris per stk.</span><span>Beløp</span><span></span>
+            </div>
+            <ol class="linjer" id="linjer"></ol>
+            <button type="button" class="knapp-tekst" id="ny-linje">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+              Legg til linje
+            </button>
+            <p class="sum-rad"><span>Sum</span><strong id="sum" aria-live="polite"></strong></p>
+          </fieldset>
+        </form>
+
+        <template id="linje-mal">
+          <li class="linje">
+            <div class="felt l-beskrivelse">
+              <label>Beskrivelse</label>
+              <input data-felt="beskrivelse" placeholder="F.eks. plenklipping">
+            </div>
+            <div class="felt l-antall">
+              <label>Antall</label>
+              <input data-felt="antall" inputmode="decimal">
+            </div>
+            <div class="felt l-pris">
+              <label>Pris per stk.</label>
+              <input data-felt="pris" inputmode="decimal">
+            </div>
+            <p class="l-belop"><span class="l-belop-tekst">Beløp</span><output></output></p>
+            <button type="button" class="knapp-ikon l-fjern">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+            <p class="feilmelding" hidden></p>
+          </li>
+        </template>
       </section>
       <section class="panel" aria-labelledby="visning-tittel">
         <h2 id="visning-tittel">Forhåndsvisning</h2>
