@@ -53,3 +53,35 @@ test('formatDato viser norsk dato', () => {
   assert.equal(formatDato('2026-01-05'), '05.01.2026');
   assert.equal(formatDato(''), '');
 });
+
+import { fakturaModell } from '../faktura.js';
+
+const skjema = {
+  nummer: '7', dato: '2026-12-15', forfall: '2026-12-29', konto: '12345678903', melding: '  Takk!  ',
+  fra: { navn: ' Ola Nordmann ', adresse: 'Storgata 1', postnr: '2317', sted: 'Hamar', epost: 'ola@example.no', telefon: '' },
+  til: { navn: 'Kari', adresse: '', postnr: '', sted: '', epost: '' },
+  linjer: [
+    { beskrivelse: 'Plenklipping', antall: '2', pris: '300' },
+    { beskrivelse: '', antall: '', pris: '' },
+    { beskrivelse: 'Kantklipping', antall: '1,5', pris: '199,90' },
+  ],
+};
+
+test('fakturaModell samler og rydder data til visning og PDF', () => {
+  const m = fakturaModell(skjema);
+  assert.equal(m.nummer, '7');
+  assert.equal(m.fra.navn, 'Ola Nordmann');
+  assert.deepEqual(m.fra.postlinje, '2317 Hamar');
+  assert.equal(m.til.postlinje, '');
+  assert.equal(m.konto, '1234.56.78903');
+  assert.equal(m.melding, 'Takk!');
+  assert.equal(m.linjer.length, 2);
+  assert.deepEqual(m.linjer[1], { beskrivelse: 'Kantklipping', antall: 1.5, prisOre: 19990, belop: 29985 });
+  assert.equal(m.sum, 89985);
+});
+
+test('fakturaModell tar med linje uten beskrivelse hvis den har beløp', () => {
+  const m = fakturaModell({ ...skjema, linjer: [{ beskrivelse: '', antall: '1', pris: '50' }] });
+  assert.equal(m.linjer.length, 1);
+  assert.equal(m.sum, 5000);
+});

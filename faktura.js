@@ -1,3 +1,6 @@
+import { beregn, lesTall, tilOre } from './beregning.js';
+import { formaterKontonummer } from './validering.js';
+
 // Fakturanummer og datoer. Datoer er tekst på formen ÅÅÅÅ-MM-DD.
 
 export const FORFALL_DAGER = 14;
@@ -32,4 +35,37 @@ export function sjekkDatoer(fakturadato, forfall) {
   if (!fakturadato || !forfall) return { ok: false, melding: 'Velg både fakturadato og forfallsdato.' };
   if (forfall < fakturadato) return { ok: false, melding: 'Forfallsdatoen er før fakturadatoen.' };
   return { ok: true };
+}
+
+const rydd = v => String(v ?? '').trim();
+
+function part(p = {}) {
+  const ut = {};
+  for (const k of ['navn', 'adresse', 'postnr', 'sted', 'epost', 'telefon']) ut[k] = rydd(p[k]);
+  ut.postlinje = [ut.postnr, ut.sted].filter(Boolean).join(' ');
+  return ut;
+}
+
+// Samler skjemaet til én ryddig modell som både forhåndsvisning og PDF bruker.
+export function fakturaModell(s) {
+  const r = beregn(s.linjer || []);
+  const linjer = r.linjer
+    .filter(l => !l.tom && lesTall(l.antall) !== null && lesTall(l.pris) !== null)
+    .map(l => ({
+      beskrivelse: rydd(l.beskrivelse),
+      antall: lesTall(l.antall),
+      prisOre: tilOre(lesTall(l.pris)),
+      belop: l.belop,
+    }));
+  return {
+    nummer: rydd(s.nummer),
+    dato: s.dato || '',
+    forfall: s.forfall || '',
+    fra: part(s.fra),
+    til: part(s.til),
+    linjer,
+    sum: r.sum,
+    konto: formaterKontonummer(s.konto),
+    melding: rydd(s.melding),
+  };
 }

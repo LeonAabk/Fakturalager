@@ -23,9 +23,14 @@
   <main class="wrap">
     <p class="lead">Lag en faktura for småjobber og enkeltpersonforetak, og last den ned som PDF.</p>
 
-    <div class="layout">
-      <section class="panel" aria-labelledby="skjema-tittel">
-        <h2 id="skjema-tittel">Skjema</h2>
+    <div class="faner" role="tablist" aria-label="Visning">
+      <button type="button" role="tab" id="fane-skjema" aria-controls="panel-skjema" aria-selected="true">Skjema</button>
+      <button type="button" role="tab" id="fane-visning" aria-controls="panel-visning" aria-selected="false" tabindex="-1">Forhåndsvisning <span class="fane-sum" id="fane-sum"></span></button>
+    </div>
+
+    <div class="layout" data-fane="skjema">
+      <section class="panel panel-skjema" id="panel-skjema" role="tabpanel" aria-labelledby="fane-skjema">
+        <h2 class="panel-tittel">Skjema</h2>
         <form id="skjema" novalidate autocomplete="on">
           <fieldset>
             <legend>Fra deg</legend>
@@ -154,12 +159,49 @@
           </li>
         </template>
       </section>
-      <section class="panel" aria-labelledby="visning-tittel">
-        <h2 id="visning-tittel">Forhåndsvisning</h2>
-        <div class="paper" aria-hidden="true">
-          <p class="paper-title">Faktura</p>
-          <p class="paper-sum"><span>Å betale</span><strong id="demo-sum"></strong></p>
-        </div>
+      <section class="panel panel-visning" id="panel-visning" role="tabpanel" aria-labelledby="fane-visning">
+        <h2 class="panel-tittel">Forhåndsvisning</h2>
+        <article class="paper" id="papir" aria-label="Forhåndsvisning av fakturaen">
+          <header class="p-topp">
+            <h3 class="p-tittel">Faktura</h3>
+            <div class="p-fra">
+              <p class="p-navn" data-v="fra.navn" data-tom="Ditt navn"></p>
+              <p data-v="fra.adresse"></p>
+              <p data-v="fra.postlinje"></p>
+              <p data-v="fra.epost"></p>
+              <p data-v="fra.telefon"></p>
+            </div>
+          </header>
+          <div class="p-midt">
+            <div class="p-til">
+              <p class="p-etikett">Til</p>
+              <p class="p-navn" data-v="til.navn" data-tom="Kundens navn"></p>
+              <p data-v="til.adresse"></p>
+              <p data-v="til.postlinje"></p>
+              <p data-v="til.epost"></p>
+            </div>
+            <dl class="p-info">
+              <div><dt>Fakturanr.</dt><dd data-v="nummer"></dd></div>
+              <div><dt>Fakturadato</dt><dd data-v="dato"></dd></div>
+              <div><dt>Forfallsdato</dt><dd data-v="forfall"></dd></div>
+            </dl>
+          </div>
+          <table class="p-tabell">
+            <thead><tr><th scope="col">Beskrivelse</th><th scope="col">Antall</th><th scope="col">Pris</th><th scope="col">Beløp</th></tr></thead>
+            <tbody id="p-linjer"></tbody>
+          </table>
+          <div class="p-sum">
+            <p><span>Å betale</span><strong data-v="sum"></strong></p>
+          </div>
+          <div class="p-betaling">
+            <div><p class="p-etikett">Kontonummer</p><p class="p-verdi" data-v="konto" data-tom="—"></p></div>
+            <div><p class="p-etikett">Beløp</p><p class="p-verdi" data-v="sum"></p></div>
+            <div><p class="p-etikett">Forfall</p><p class="p-verdi" data-v="forfall"></p></div>
+            <p class="p-merk" data-v="merk"></p>
+          </div>
+          <p class="p-melding" data-v="melding"></p>
+          <footer class="p-bunn" data-v="bunn"></footer>
+        </article>
       </section>
     </div>
   </main>

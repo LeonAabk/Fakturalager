@@ -184,25 +184,84 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 }
 .sum-rad strong { font: 700 22px var(--display); font-variant-numeric: tabular-nums; }
 
-/* Fakturaark (alltid lyst) */
+/* Faner (bare mobil og nettbrett) */
+.faner {
+  position: sticky; top: 0; z-index: 5;
+  display: grid; grid-template-columns: 1fr 1fr;
+  margin: 0 -20px 20px; padding: 0 20px;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+}
+.faner button {
+  min-height: 48px; padding: 0 8px;
+  border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  background: none; color: var(--muted);
+  font: 600 15px var(--body); cursor: pointer;
+}
+.faner button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.fane-sum { font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+.layout[data-fane="skjema"] .panel-visning,
+.layout[data-fane="visning"] .panel-skjema { display: none; }
+.panel-tittel { display: none; }
+
+@media (min-width: 960px) {
+  .faner { display: none; }
+  .layout[data-fane] .panel { display: block; }
+  .panel-tittel { display: block; }
+  .panel-visning { position: sticky; top: 24px; }
+}
+
+/* Fakturaark: alltid lyst, også i mørk modus */
+.panel-visning { container-type: inline-size; }
 .paper {
   background: var(--paper);
   color: var(--paper-ink);
   border: 1px solid var(--paper-line);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
   aspect-ratio: 210 / 297;
-  padding: 8% 9%;
-  display: flex;
-  flex-direction: column;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+  padding: 9cqw 8.5cqw 7cqw;
+  display: flex; flex-direction: column;
+  font: 400 max(10.5px, 1.75cqw)/1.45 var(--body);
+  font-variant-numeric: tabular-nums;
+  color-scheme: light;
 }
-.paper-title { font: 700 26px/1 var(--display); letter-spacing: -.02em; margin: 0; color: var(--paper-accent); }
-.paper-sum {
-  margin: auto 0 0; padding-top: 12px;
-  display: flex; justify-content: space-between; align-items: baseline;
-  border-top: 2px solid var(--paper-ink);
-  font-size: 15px;
+.paper p, .paper h3, .paper dl, .paper dd { margin: 0; }
+.paper .tom { color: #9AA0A6; }
+.paper [hidden] { display: none; }
+.p-topp { display: flex; justify-content: space-between; align-items: flex-start; gap: 2em; }
+.p-tittel { font: 700 2.4em/1 var(--display); letter-spacing: -.02em; color: var(--paper-accent); }
+.p-fra { text-align: right; color: var(--paper-muted); min-width: 0; overflow-wrap: anywhere; }
+.p-navn { font-weight: 600; color: var(--paper-ink); }
+.p-midt { display: flex; justify-content: space-between; gap: 2em; margin-top: 3.2em; }
+.p-til { min-width: 0; overflow-wrap: anywhere; }
+.p-til p:not(.p-navn):not(.p-etikett) { color: var(--paper-muted); }
+.p-etikett { font-size: .8em; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--paper-muted); margin-bottom: .3em !important; }
+.p-info { display: grid; gap: .2em; flex: none; }
+.p-info div { display: flex; justify-content: space-between; gap: 1.5em; }
+.p-info dt { color: var(--paper-muted); }
+.p-info dd { font-weight: 500; text-align: right; }
+
+.p-tabell { width: 100%; border-collapse: collapse; margin-top: 3em; }
+.p-tabell th {
+  font-size: .8em; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--paper-muted); text-align: left;
+  padding: 0 0 .6em; border-bottom: 1.5px solid var(--paper-ink);
 }
-.paper-sum strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.p-tabell th:not(:first-child), .p-tabell .tall { text-align: right; padding-left: 1em; white-space: nowrap; }
+.p-tabell td { padding: .65em 0; border-bottom: 1px solid var(--paper-line); vertical-align: top; overflow-wrap: anywhere; }
+.p-tabell td.tom { color: #9AA0A6; }
+.p-sum { display: flex; justify-content: flex-end; margin-top: 1em; }
+.p-sum p { display: flex; justify-content: space-between; gap: 3em; min-width: 50%; padding: .5em 0; border-top: 1.5px solid var(--paper-ink); font-size: 1.15em; }
+.p-sum strong { font-weight: 700; }
+
+.p-betaling {
+  display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: .8em 1.5em;
+  margin-top: 2.5em; padding: 1.1em 1.3em;
+  background: #F3F6F5; border-left: 3px solid var(--paper-accent);
+}
+.p-verdi { font-weight: 600; font-size: 1.05em; }
+.p-merk { grid-column: 1 / -1; color: var(--paper-muted); }
+.p-melding { margin-top: 2em !important; white-space: pre-line; overflow-wrap: anywhere; }
+.p-bunn { margin-top: auto; padding-top: 2em; font-size: .85em; color: var(--paper-muted); text-align: center; }
 
 /* Bunn */
 .foot { border-top: 1px solid var(--line); padding: 20px 0 28px; color: var(--muted); font-size: 14px; }

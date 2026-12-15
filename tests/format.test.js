@@ -13,3 +13,15 @@ test('formatKr viser norske kroner med to desimaler', () => {
 test('formatKr håndterer negative beløp', () => {
   assert.equal(ns(formatKr(-2500)), '-25,00 kr');
 });
+
+import { formatAntall, formatBelop } from '../format.js';
+
+test('formatAntall viser opptil to desimaler', () => {
+  assert.equal(formatAntall(2), '2');
+  assert.equal(formatAntall(1.5), '1,5');
+  assert.equal(formatAntall(0.333), '0,33');
+});
+
+test('formatBelop viser beløp uten «kr»', () => {
+  assert.equal(ns(formatBelop(123450)), '1 234,50');
+});

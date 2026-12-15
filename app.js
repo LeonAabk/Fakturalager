@@ -1,13 +1,12 @@
-import { formatKr } from './format.js';
+import { formatKr, formatBelop, formatAntall, formatDato } from './format.js';
 import { beregn } from './beregning.js';
 import { sjekkKontonummer, formaterKontonummer } from './validering.js';
-import { iDag, leggTilDager, nesteFakturanummer, sjekkFakturanummer, sjekkDatoer, FORFALL_DAGER } from './faktura.js';
+import { iDag, leggTilDager, nesteFakturanummer, sjekkFakturanummer, sjekkDatoer, fakturaModell, FORFALL_DAGER } from './faktura.js';
 
 const skjema = document.getElementById('skjema');
 const liste = document.getElementById('linjer');
 const mal = document.getElementById('linje-mal');
 const sumEl = document.getElementById('sum');
-const papirSum = document.getElementById('demo-sum');
 
 const FEIL = {
   antall: 'Skriv antall som et tall, for eksempel 2 eller 1,5.',
@@ -65,7 +64,7 @@ function oppdater() {
     feilEl.hidden = meldinger.length === 0;
   });
   sumEl.textContent = formatKr(resultat.sum);
-  papirSum.textContent = formatKr(resultat.sum);
+  visFaktura();
 }
 
 liste.addEventListener('input', oppdater);
@@ -144,4 +143,94 @@ for (const input of [nummer, konto]) {
   input.addEventListener('input', () => { if (input.dataset.rort) sjekkBetaling(); });
 }
 
+// Forhåndsvisning
+const papir = document.getElementById('papir');
+const pLinjer = document.getElementById('p-linjer');
+const faneSum = document.getElementById('fane-sum');
+
+function lesSkjema() {
+  const v = navn => skjema.elements[navn]?.value ?? '';
+  const part = (p, felt) => Object.fromEntries(felt.map(f => [f, v(`${p}.${f}`)]));
+  return {
+    nummer: v('nummer'), dato: v('dato'), forfall: v('forfall'), konto: v('konto'), melding: v('melding'),
+    fra: part('fra', ['navn', 'adresse', 'postnr', 'sted', 'epost', 'telefon']),
+    til: part('til', ['navn', 'adresse', 'postnr', 'sted', 'epost']),
+    linjer: lesLinjer(),
+  };
+}
+
+function tekstFor(m, nokkel) {
+  switch (nokkel) {
+    case 'dato': return formatDato(m.dato);
+    case 'forfall': return formatDato(m.forfall);
+    case 'sum': return formatKr(m.sum);
+    case 'merk': return m.nummer ? `Merk betalingen med fakturanummer ${m.nummer}.` : '';
+    case 'bunn': return [m.fra.navn, m.fra.epost, m.fra.telefon].filter(Boolean).join('  ·  ');
+    default: return nokkel.split('.').reduce((o, k) => o?.[k], m) ?? '';
+  }
+}
+
+function celle(tekst, klasse) {
+  const td = document.createElement('td');
+  td.textContent = tekst;
+  if (klasse) td.className = klasse;
+  return td;
+}
+
+function visFaktura() {
+  if (!papir) return;
+  const m = fakturaModell(lesSkjema());
+  for (const el of papir.querySelectorAll('[data-v]')) {
+    const tekst = tekstFor(m, el.dataset.v);
+    const tom = !tekst && el.dataset.tom;
+    el.textContent = tekst || el.dataset.tom || '';
+    el.classList.toggle('tom', Boolean(tom));
+    el.hidden = !tekst && !tom;
+  }
+  const rader = m.linjer.map(l => {
+    const tr = document.createElement('tr');
+    tr.append(celle(l.beskrivelse), celle(formatAntall(l.antall), 'tall'), celle(formatBelop(l.prisOre), 'tall'), celle(formatBelop(l.belop), 'tall'));
+    return tr;
+  });
+  if (!rader.length) {
+    const tr = document.createElement('tr');
+    const td = celle('Fakturalinjene vises her.', 'tom');
+    td.colSpan = 4;
+    tr.append(td);
+    rader.push(tr);
+  }
+  pLinjer.replaceChildren(...rader);
+  faneSum.textContent = formatKr(m.sum);
+}
+
+skjema.addEventListener('input', visFaktura);
+skjema.addEventListener('change', visFaktura);
+
+// Faner på mobil
+const layout = document.querySelector('.layout');
+const faner = [...document.querySelectorAll('[role="tab"]')];
+
+function velgFane(fane, fokus) {
+  for (const f of faner) {
+    const valgt = f === fane;
+    f.setAttribute('aria-selected', String(valgt));
+    f.tabIndex = valgt ? 0 : -1;
+  }
+  layout.dataset.fane = fane.id === 'fane-visning' ? 'visning' : 'skjema';
+  if (fokus) fane.focus();
+  window.scrollTo({ top: Math.min(window.scrollY, document.querySelector('.faner').offsetTop) });
+}
+
+for (const f of faner) {
+  f.addEventListener('click', () => velgFane(f));
+  f.addEventListener('keydown', e => {
+    const i = faner.indexOf(f);
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      velgFane(faner[(i + (e.key === 'ArrowRight' ? 1 : faner.length - 1)) % faner.length], true);
+    }
+  });
+}
+
 nyLinje();
+visFaktura();
