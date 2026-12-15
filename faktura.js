@@ -1,5 +1,5 @@
-import { beregn, lesTall, tilOre } from './beregning.js';
-import { formaterKontonummer } from './validering.js';
+import { beregn, lesTall, tilOre, lesSats } from './beregning.js';
+import { formaterKontonummer, formaterOrgnr } from './validering.js';
 
 // Fakturanummer og datoer. Datoer er tekst på formen ÅÅÅÅ-MM-DD.
 
@@ -43,12 +43,17 @@ function part(p = {}) {
   const ut = {};
   for (const k of ['navn', 'adresse', 'postnr', 'sted', 'epost', 'telefon']) ut[k] = rydd(p[k]);
   ut.postlinje = [ut.postnr, ut.sted].filter(Boolean).join(' ');
+  ut.orgLinje = rydd(p.orgnr) ? `Org.nr. ${formaterOrgnr(p.orgnr)}` : '';
   return ut;
 }
 
 // Samler skjemaet til én ryddig modell som både forhåndsvisning og PDF bruker.
+// Regler: bokføringsforskriften § 5-1-2 (org.nr., «MVA», «Foretaksregisteret» for AS),
+// merverdiavgiftsloven § 15-11 (bare MVA-registrerte kan vise MVA).
 export function fakturaModell(s) {
-  const r = beregn(s.linjer || []);
+  const harOrgnr = Boolean(s.harOrgnr) && Boolean(rydd(s.orgnr));
+  const erMva = harOrgnr && Boolean(s.erMva);
+  const r = beregn(s.linjer || [], { mva: erMva });
   const linjer = r.linjer
     .filter(l => !l.tom && lesTall(l.antall) !== null && lesTall(l.pris) !== null)
     .map(l => ({
@@ -56,14 +61,25 @@ export function fakturaModell(s) {
       antall: lesTall(l.antall),
       prisOre: tilOre(lesTall(l.pris)),
       belop: l.belop,
+      ...(erMva ? { sats: lesSats(l.mva) } : {}),
     }));
+  const fra = part({ ...s.fra, orgnr: harOrgnr ? s.orgnr : '' });
+  if (fra.orgLinje) {
+    if (erMva) fra.orgLinje += ' MVA';
+    if (s.erAs) fra.orgLinje = `Foretaksregisteret  ·  ${fra.orgLinje}`;
+  }
   return {
     nummer: rydd(s.nummer),
     dato: s.dato || '',
     forfall: s.forfall || '',
-    fra: part(s.fra),
+    fra,
     til: part(s.til),
+    erMva,
+    levering: harOrgnr ? rydd(s.levering) : '',
     linjer,
+    netto: r.netto,
+    mvaLinjer: r.mvaLinjer,
+    mvaSum: r.mvaSum,
     sum: r.sum,
     konto: formaterKontonummer(s.konto),
     melding: rydd(s.melding),

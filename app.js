@@ -1,6 +1,6 @@
 import { formatKr, formatBelop, formatAntall, formatDato } from './format.js';
 import { beregn } from './beregning.js';
-import { sjekkKontonummer, formaterKontonummer } from './validering.js';
+import { sjekkKontonummer, formaterKontonummer, sjekkOrgnr, formaterOrgnr } from './validering.js';
 import { iDag, leggTilDager, nesteFakturanummer, sjekkFakturanummer, sjekkDatoer, fakturaModell, FORFALL_DAGER } from './faktura.js';
 
 const skjema = document.getElementById('skjema');
@@ -20,7 +20,7 @@ function nyLinje() {
   const id = nesteId++;
   li.dataset.id = id;
   for (const felt of li.querySelectorAll('.felt')) {
-    const input = felt.querySelector('input');
+    const input = felt.querySelector('input, select');
     input.id = `linje-${id}-${input.dataset.felt}`;
     felt.querySelector('label').htmlFor = input.id;
   }
@@ -34,7 +34,7 @@ function nyLinje() {
 function lesLinjer() {
   return [...liste.children].map(li => {
     const l = {};
-    for (const input of li.querySelectorAll('input')) l[input.dataset.felt] = input.value;
+    for (const input of li.querySelectorAll('[data-felt]')) l[input.dataset.felt] = input.value;
     return l;
   });
 }
@@ -63,11 +63,11 @@ function oppdater() {
     feilEl.textContent = meldinger.join(' ');
     feilEl.hidden = meldinger.length === 0;
   });
-  sumEl.textContent = formatKr(resultat.sum);
   visFaktura();
 }
 
 liste.addEventListener('input', oppdater);
+liste.addEventListener('change', oppdater);
 // Feilmelding vises først når man har forlatt feltet, ikke midt i skrivingen.
 liste.addEventListener('focusout', e => {
   if (e.target.matches('input')) {
@@ -143,6 +143,39 @@ for (const input of [nummer, konto]) {
   input.addEventListener('input', () => { if (input.dataset.rort) sjekkBetaling(); });
 }
 
+// Org.nr. og MVA
+const harOrgnr = document.getElementById('har-orgnr');
+const erMva = document.getElementById('er-mva');
+const orgnr = document.getElementById('orgnr');
+const tilOrgnr = document.getElementById('til-orgnr');
+
+function visBedrift() {
+  document.getElementById('bedrift').hidden = !harOrgnr.checked;
+  document.getElementById('orgnr-av-hint').hidden = harOrgnr.checked;
+  document.getElementById('levering-felt').hidden = !harOrgnr.checked;
+  const mva = harOrgnr.checked && erMva.checked;
+  skjema.classList.toggle('mva-paa', mva);
+  for (const el of document.querySelectorAll('.pris-tekst')) el.textContent = mva ? 'Pris ekskl. mva' : 'Pris per stk.';
+}
+harOrgnr.addEventListener('change', visBedrift);
+erMva.addEventListener('change', visBedrift);
+
+function sjekkOrg(input, feilId, valgfri) {
+  if (!input.dataset.rort) return;
+  const r = sjekkOrgnr(input.value);
+  const melding = r.ok || (valgfri && r.tom) ? null : r.melding;
+  visFeil(input, document.getElementById(feilId), melding);
+  return r.ok;
+}
+for (const [input, feilId, valgfri] of [[orgnr, 'orgnr-feil', false], [tilOrgnr, 'til-orgnr-feil', true]]) {
+  input.addEventListener('blur', () => {
+    input.dataset.rort = '1';
+    if (sjekkOrg(input, feilId, valgfri)) input.value = formaterOrgnr(input.value);
+    visFaktura();
+  });
+  input.addEventListener('input', () => sjekkOrg(input, feilId, valgfri));
+}
+
 // Forhåndsvisning
 const papir = document.getElementById('papir');
 const pLinjer = document.getElementById('p-linjer');
@@ -152,9 +185,11 @@ function lesSkjema() {
   const v = navn => skjema.elements[navn]?.value ?? '';
   const part = (p, felt) => Object.fromEntries(felt.map(f => [f, v(`${p}.${f}`)]));
   return {
+    harOrgnr: harOrgnr.checked, erMva: erMva.checked, erAs: document.getElementById('er-as').checked,
+    orgnr: v('orgnr'), levering: v('levering'),
     nummer: v('nummer'), dato: v('dato'), forfall: v('forfall'), konto: v('konto'), melding: v('melding'),
     fra: part('fra', ['navn', 'adresse', 'postnr', 'sted', 'epost', 'telefon']),
-    til: part('til', ['navn', 'adresse', 'postnr', 'sted', 'epost']),
+    til: part('til', ['navn', 'adresse', 'postnr', 'sted', 'epost', 'orgnr']),
     linjer: lesLinjer(),
   };
 }
@@ -189,17 +224,41 @@ function visFaktura() {
   }
   const rader = m.linjer.map(l => {
     const tr = document.createElement('tr');
-    tr.append(celle(l.beskrivelse), celle(formatAntall(l.antall), 'tall'), celle(formatBelop(l.prisOre), 'tall'), celle(formatBelop(l.belop), 'tall'));
+    tr.append(celle(l.beskrivelse), celle(formatAntall(l.antall), 'tall'), celle(formatBelop(l.prisOre), 'tall'),
+      celle(l.sats === undefined ? '' : `${l.sats} %`, 'tall p-mva-kol'), celle(formatBelop(l.belop), 'tall'));
     return tr;
   });
   if (!rader.length) {
     const tr = document.createElement('tr');
     const td = celle('Fakturalinjene vises her.', 'tom');
-    td.colSpan = 4;
+    td.colSpan = 5;
     tr.append(td);
     rader.push(tr);
   }
   pLinjer.replaceChildren(...rader);
+  for (const el of papir.querySelectorAll('[data-hvis]')) el.hidden = !m[el.dataset.hvis];
+  papir.classList.toggle('mva-paa', m.erMva);
+
+  const summer = [];
+  const sumRad = (tekst, belop, klasse) => {
+    const p = document.createElement('p');
+    if (klasse) p.className = klasse;
+    const a = document.createElement('span');
+    a.textContent = tekst;
+    const b = document.createElement(klasse === 'total' ? 'strong' : 'span');
+    b.textContent = belop;
+    p.append(a, b);
+    summer.push(p);
+  };
+  if (m.erMva) {
+    sumRad('Sum ekskl. mva', formatKr(m.netto));
+    for (const l of m.mvaLinjer) sumRad(`MVA ${l.sats} % av ${formatBelop(l.grunnlag)}`, formatKr(l.mva));
+  }
+  sumRad('Å betale', formatKr(m.sum), 'total');
+  document.getElementById('p-sum').replaceChildren(...summer);
+
+  sumEl.textContent = formatKr(m.sum);
+  document.getElementById('sum-tekst').textContent = m.erMva ? 'Å betale inkl. mva' : 'Sum';
   faneSum.textContent = formatKr(m.sum);
 }
 
@@ -233,4 +292,5 @@ for (const f of faner) {
 }
 
 nyLinje();
+visBedrift();
 visFaktura();

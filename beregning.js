@@ -25,8 +25,16 @@ export function linjeBelop(antall, prisOre) {
 
 const erTom = l => !String(l.beskrivelse ?? '').trim() && !String(l.antall ?? '').trim() && !String(l.pris ?? '').trim();
 
-// linjer: [{ beskrivelse, antall, pris }] med tekst fra skjemaet.
-export function beregn(linjer) {
+// Gjeldende satser 2026 (regjeringen.no, avgiftssatser): 25, 15, 12 %, og 0 % for fritatt omsetning.
+export const MVA_SATSER = [25, 15, 12, 0];
+
+export function lesSats(verdi) {
+  const n = Number(verdi);
+  return MVA_SATSER.includes(n) && String(verdi ?? '').trim() !== '' ? n : 25;
+}
+
+// linjer: [{ beskrivelse, antall, pris, mva }] med tekst fra skjemaet. Pris er uten MVA.
+export function beregn(linjer, { mva = false } = {}) {
   let sum = 0;
   let antallGyldige = 0;
   const ut = linjer.map(l => {
@@ -44,5 +52,19 @@ export function beregn(linjer) {
     sum += belop;
     return { ...l, tom: false, belop, feil };
   });
-  return { linjer: ut, sum, antallGyldige };
+  const netto = sum;
+  const mvaLinjer = [];
+  if (mva) {
+    const grunnlag = new Map();
+    for (const l of ut) {
+      if (l.tom || !(lesTall(l.antall) !== null && lesTall(l.pris) !== null)) continue;
+      const sats = lesSats(l.mva);
+      grunnlag.set(sats, (grunnlag.get(sats) || 0) + l.belop);
+    }
+    for (const sats of MVA_SATSER) {
+      if (grunnlag.has(sats)) mvaLinjer.push({ sats, grunnlag: grunnlag.get(sats), mva: rund(grunnlag.get(sats) * sats / 100) });
+    }
+  }
+  const mvaSum = mvaLinjer.reduce((a, l) => a + l.mva, 0);
+  return { linjer: ut, netto, mvaLinjer, mvaSum, sum: netto + mvaSum, antallGyldige };
 }

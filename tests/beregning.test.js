@@ -63,3 +63,59 @@ test('beregn hopper over tomme linjer og merker ugyldige felt', () => {
 test('beregn av ingen linjer gir 0', () => {
   assert.equal(beregn([]).sum, 0);
 });
+
+import { MVA_SATSER } from '../beregning.js';
+
+test('MVA-satsene er 25, 15, 12 og 0 %', () => {
+  assert.deepEqual(MVA_SATSER, [25, 15, 12, 0]);
+});
+
+test('uten MVA er sum lik netto og ingen MVA-linjer', () => {
+  const r = beregn([{ beskrivelse: 'A', antall: '1', pris: '100', mva: '25' }]);
+  assert.equal(r.netto, 10000);
+  assert.equal(r.mvaSum, 0);
+  assert.deepEqual(r.mvaLinjer, []);
+  assert.equal(r.sum, 10000);
+});
+
+test('MVA 25 % legges på netto', () => {
+  const r = beregn([{ beskrivelse: 'A', antall: '2', pris: '300', mva: '25' }], { mva: true });
+  assert.equal(r.netto, 60000);
+  assert.deepEqual(r.mvaLinjer, [{ sats: 25, grunnlag: 60000, mva: 15000 }]);
+  assert.equal(r.mvaSum, 15000);
+  assert.equal(r.sum, 75000);
+});
+
+test('blandede satser spesifiseres per sats, høyeste først', () => {
+  const r = beregn([
+    { beskrivelse: 'Transport', antall: '1', pris: '100', mva: '12' },
+    { beskrivelse: 'Arbeid', antall: '1', pris: '200', mva: '25' },
+    { beskrivelse: 'Mat', antall: '1', pris: '50', mva: '15' },
+    { beskrivelse: 'Mer arbeid', antall: '1', pris: '100', mva: '25' },
+    { beskrivelse: 'Fritatt', antall: '1', pris: '10', mva: '0' },
+  ], { mva: true });
+  assert.deepEqual(r.mvaLinjer, [
+    { sats: 25, grunnlag: 30000, mva: 7500 },
+    { sats: 15, grunnlag: 5000, mva: 750 },
+    { sats: 12, grunnlag: 10000, mva: 1200 },
+    { sats: 0, grunnlag: 1000, mva: 0 },
+  ]);
+  assert.equal(r.netto, 46000);
+  assert.equal(r.mvaSum, 9450);
+  assert.equal(r.sum, 55450);
+});
+
+test('MVA rundes til nærmeste øre per sats', () => {
+  // 3 × 33,33 = 99,99 → 25 % = 24,9975 → 25,00
+  const r = beregn([{ beskrivelse: 'A', antall: '3', pris: '33,33', mva: '25' }], { mva: true });
+  assert.equal(r.mvaLinjer[0].mva, 2500);
+  assert.equal(r.sum, 12499);
+  // 12 % av 0,99 = 0,1188 → 0,12
+  const r2 = beregn([{ beskrivelse: 'B', antall: '1', pris: '0,99', mva: '12' }], { mva: true });
+  assert.equal(r2.mvaLinjer[0].mva, 12);
+});
+
+test('ukjent eller manglende sats gir 25 %', () => {
+  const r = beregn([{ beskrivelse: 'A', antall: '1', pris: '100' }, { beskrivelse: 'B', antall: '1', pris: '100', mva: '17' }], { mva: true });
+  assert.deepEqual(r.mvaLinjer, [{ sats: 25, grunnlag: 20000, mva: 5000 }]);
+});

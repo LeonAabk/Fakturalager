@@ -62,6 +62,26 @@
                 <input id="fra-tlf" name="fra.telefon" type="tel" autocomplete="tel">
               </div>
             </div>
+            <label class="avkryss">
+              <input type="checkbox" id="har-orgnr" name="harOrgnr">
+              <span>Jeg har organisasjonsnummer</span>
+            </label>
+            <p class="hint" id="orgnr-av-hint">Uten org.nr. blir fakturaen fra deg som privatperson, uten MVA.</p>
+            <div class="bedrift" id="bedrift" hidden>
+              <div class="felt">
+                <label for="orgnr">Organisasjonsnummer</label>
+                <input id="orgnr" name="orgnr" inputmode="numeric" autocomplete="off" placeholder="123 456 789">
+                <p class="feil" id="orgnr-feil" hidden></p>
+              </div>
+              <label class="avkryss">
+                <input type="checkbox" id="er-mva" name="erMva">
+                <span>Registrert i Merverdiavgiftsregisteret (MVA)</span>
+              </label>
+              <label class="avkryss">
+                <input type="checkbox" id="er-as" name="erAs">
+                <span>Foretaket er et aksjeselskap (AS)</span>
+              </label>
+            </div>
           </fieldset>
 
           <fieldset>
@@ -88,19 +108,24 @@
               <label for="til-epost">E-post <span class="valgfri">(valgfri)</span></label>
               <input id="til-epost" name="til.epost" type="email" autocomplete="off">
             </div>
+            <div class="felt">
+              <label for="til-orgnr">Kundens org.nr. <span class="valgfri">(valgfri, hvis kunden er en bedrift)</span></label>
+              <input id="til-orgnr" name="til.orgnr" inputmode="numeric" autocomplete="off">
+              <p class="feil" id="til-orgnr-feil" hidden></p>
+            </div>
           </fieldset>
 
           <fieldset>
             <legend>Hva fakturerer du for?</legend>
             <div class="linjer-hode" aria-hidden="true">
-              <span>Beskrivelse</span><span>Antall</span><span>Pris per stk.</span><span>Beløp</span><span></span>
+              <span>Beskrivelse</span><span>Antall</span><span class="pris-tekst">Pris per stk.</span><span class="mva-kol">MVA</span><span>Beløp</span><span></span>
             </div>
             <ol class="linjer" id="linjer"></ol>
             <button type="button" class="knapp-tekst" id="ny-linje">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
               Legg til linje
             </button>
-            <p class="sum-rad"><span>Sum</span><strong id="sum" aria-live="polite"></strong></p>
+            <p class="sum-rad"><span id="sum-tekst">Sum</span><strong id="sum" aria-live="polite"></strong></p>
           </fieldset>
 
           <fieldset>
@@ -130,6 +155,11 @@
               </div>
             </div>
             <p class="feil" id="dato-feil" hidden></p>
+            <div class="felt" id="levering-felt" hidden>
+              <label for="levering">Når og hvor ble jobben gjort?</label>
+              <input id="levering" name="levering" autocomplete="off" placeholder="For eksempel: 10.–12. desember, Storgata 1, Hamar" aria-describedby="levering-hint">
+              <p class="hint" id="levering-hint">Bedrifter skal oppgi tidspunkt og sted for leveringen på fakturaen.</p>
+            </div>
             <div class="felt">
               <label for="melding">Melding til kunden <span class="valgfri">(valgfri)</span></label>
               <textarea id="melding" name="melding" rows="3" placeholder="For eksempel: Takk for oppdraget!"></textarea>
@@ -148,8 +178,17 @@
               <input data-felt="antall" inputmode="decimal">
             </div>
             <div class="felt l-pris">
-              <label>Pris per stk.</label>
+              <label class="pris-tekst">Pris per stk.</label>
               <input data-felt="pris" inputmode="decimal">
+            </div>
+            <div class="felt l-mva mva-kol">
+              <label>MVA</label>
+              <select data-felt="mva">
+                <option value="25">25 %</option>
+                <option value="15">15 %</option>
+                <option value="12">12 %</option>
+                <option value="0">0 %</option>
+              </select>
             </div>
             <p class="l-belop"><span class="l-belop-tekst">Beløp</span><output></output></p>
             <button type="button" class="knapp-ikon l-fjern">
@@ -170,6 +209,7 @@
               <p data-v="fra.postlinje"></p>
               <p data-v="fra.epost"></p>
               <p data-v="fra.telefon"></p>
+              <p class="p-org" data-v="fra.orgLinje"></p>
             </div>
           </header>
           <div class="p-midt">
@@ -179,6 +219,7 @@
               <p data-v="til.adresse"></p>
               <p data-v="til.postlinje"></p>
               <p data-v="til.epost"></p>
+              <p data-v="til.orgLinje"></p>
             </div>
             <dl class="p-info">
               <div><dt>Fakturanr.</dt><dd data-v="nummer"></dd></div>
@@ -186,13 +227,12 @@
               <div><dt>Forfallsdato</dt><dd data-v="forfall"></dd></div>
             </dl>
           </div>
+          <p class="p-levering" data-hvis="levering"><span class="p-etikett">Levert</span><span data-v="levering"></span></p>
           <table class="p-tabell">
-            <thead><tr><th scope="col">Beskrivelse</th><th scope="col">Antall</th><th scope="col">Pris</th><th scope="col">Beløp</th></tr></thead>
+            <thead><tr><th scope="col">Beskrivelse</th><th scope="col">Antall</th><th scope="col" id="p-pris-kol">Pris</th><th scope="col" class="p-mva-kol">MVA</th><th scope="col">Beløp</th></tr></thead>
             <tbody id="p-linjer"></tbody>
           </table>
-          <div class="p-sum">
-            <p><span>Å betale</span><strong data-v="sum"></strong></p>
-          </div>
+          <div class="p-sum" id="p-sum"></div>
           <div class="p-betaling">
             <div><p class="p-etikett">Kontonummer</p><p class="p-verdi" data-v="konto" data-tom="—"></p></div>
             <div><p class="p-etikett">Beløp</p><p class="p-verdi" data-v="sum"></p></div>

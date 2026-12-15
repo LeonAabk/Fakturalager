@@ -85,3 +85,36 @@ test('fakturaModell tar med linje uten beskrivelse hvis den har beløp', () => {
   assert.equal(m.linjer.length, 1);
   assert.equal(m.sum, 5000);
 });
+
+test('uten org.nr. vises verken org.nr. eller MVA, selv om MVA er krysset av', () => {
+  const m = fakturaModell({ ...skjema, harOrgnr: false, erMva: true, orgnr: '938823014', linjer: [{ beskrivelse: 'A', antall: '1', pris: '100', mva: '25' }] });
+  assert.equal(m.fra.orgLinje, '');
+  assert.equal(m.erMva, false);
+  assert.equal(m.mvaSum, 0);
+  assert.equal(m.sum, 10000);
+});
+
+test('org.nr. uten MVA', () => {
+  const m = fakturaModell({ ...skjema, harOrgnr: true, orgnr: '938823014' });
+  assert.equal(m.fra.orgLinje, 'Org.nr. 938 823 014');
+});
+
+test('org.nr. med MVA får «MVA» etter nummeret og MVA på linjene', () => {
+  const m = fakturaModell({ ...skjema, harOrgnr: true, erMva: true, orgnr: '938823014', linjer: [{ beskrivelse: 'A', antall: '1', pris: '100', mva: '25' }] });
+  assert.equal(m.fra.orgLinje, 'Org.nr. 938 823 014 MVA');
+  assert.equal(m.linjer[0].sats, 25);
+  assert.equal(m.netto, 10000);
+  assert.equal(m.mvaSum, 2500);
+  assert.equal(m.sum, 12500);
+});
+
+test('aksjeselskap får «Foretaksregisteret»', () => {
+  const m = fakturaModell({ ...skjema, harOrgnr: true, erAs: true, orgnr: '938823014' });
+  assert.equal(m.fra.orgLinje, 'Foretaksregisteret  ·  Org.nr. 938 823 014');
+});
+
+test('kundens org.nr. og levering tas med når de er fylt ut', () => {
+  const m = fakturaModell({ ...skjema, harOrgnr: true, orgnr: '938823014', levering: ' Hagen, uke 50 ', til: { ...skjema.til, orgnr: '974760673' } });
+  assert.equal(m.til.orgLinje, 'Org.nr. 974 760 673');
+  assert.equal(m.levering, 'Hagen, uke 50');
+});

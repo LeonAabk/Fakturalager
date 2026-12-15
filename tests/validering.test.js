@@ -44,3 +44,21 @@ test('formaterKontonummer gir 1234.56.78903', () => {
   assert.equal(formaterKontonummer('1234 56 78903'), '1234.56.78903');
   assert.equal(formaterKontonummer('123'), '123');
 });
+
+import { sjekkOrgnr, formaterOrgnr } from '../validering.js';
+
+test('gyldige org.nr. godtas', () => {
+  for (const nr of ['938823014', '974760673', '938 823 014']) assert.equal(sjekkOrgnr(nr).ok, true, nr);
+});
+
+test('ugyldige org.nr. gir vennlige meldinger', () => {
+  assert.equal(sjekkOrgnr('').tom, true);
+  assert.match(sjekkOrgnr('93882301').melding, /9 siffer\. Du har skrevet 8\./);
+  assert.match(sjekkOrgnr('93882301A').melding, /bare inneholde tall/);
+  assert.match(sjekkOrgnr('938823015').melding, /stemmer ikke/);
+});
+
+test('formaterOrgnr gir 938 823 014', () => {
+  assert.equal(formaterOrgnr('938823014'), '938 823 014');
+  assert.equal(formaterOrgnr('12'), '12');
+});
